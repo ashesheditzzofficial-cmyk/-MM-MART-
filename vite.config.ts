@@ -12,21 +12,27 @@ export default defineConfig(() => {
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
+      (() => {
+        let resolvedOutDir = 'dist';
+        return {
+          name: 'copy-unbundled-src-assets',
+          apply: 'build' as const,
+          configResolved(config: {build: {outDir: string}}): void {
+            resolvedOutDir = config.build.outDir || 'dist';
+          },
+          closeBundle(error?: Error): void {
+            if (error) {
+              return;
+            }
+            const outDir = path.resolve(__dirname, resolvedOutDir);
+            const srcAssets = path.resolve(__dirname, 'src/assets');
+            const outAssets = path.resolve(outDir, 'src/assets');
+            if (fs.existsSync(outDir) && fs.existsSync(srcAssets)) {
+              fs.cpSync(srcAssets, outAssets, {recursive: true, force: true});
+            }
+          },
+        };
+      })(),
     ],
     resolve: {
       alias: {
